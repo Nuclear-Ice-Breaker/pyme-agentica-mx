@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Nuclear-Ice-Breaker/pyme-agentica-mx/schemas/expediente.schema.json",
+  "title": "Expediente único de constitución de una SAS",
+  "description": "Fuente única de datos. Ningún agente pide al usuario un dato que ya esté aquí. Nunca guarda archivos ni contraseñas de e.firma.",
+  "type": "object",
+  "required": ["version", "accionistas", "empresa"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "requisitos": { "type": "string", "description": "Versión del archivo requisitos/*.yaml contra la que se validó", "default": "2027" },
+    "accionistas": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/accionista" }
+    },
+    "representante_legal": {
+      "type": "string",
+      "description": "CURP del accionista que actúa como administrador/representante"
+    },
+    "empresa": {
+      "type": "object",
+      "required": ["denominaciones"],
+      "additionalProperties": false,
+      "properties": {
+        "denominaciones": {
+          "type": "array",
+          "minItems": 1,
+          "description": "En orden de preferencia; la primera disponible se usa",
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "denominacion_autorizada": { "type": ["string", "null"] },
+        "objeto_social": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Cláusulas del objeto social"
+        },
+        "actividades_sat": {
+          "type": "array",
+          "description": "Actividades del catálogo del SAT (no SCIAN). Puede llevar la clave SCIAN de referencia.",
+          "items": {
+            "type": "object",
+            "required": ["descripcion", "porcentaje"],
+            "properties": {
+              "descripcion": { "type": "string" },
+              "clave_sat": { "type": ["string", "null"] },
+              "scian_referencia": { "type": ["string", "null"] },
+              "porcentaje": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "domicilio_fiscal": { "anyOf": [{ "$ref": "#/$defs/domicilio" }, { "type": "null" }] },
+        "regimen_fiscal": {
+          "enum": ["resico_pm", "general", "por_definir"],
+          "default": "por_definir"
+        },
+        "iva_opcion_7": {
+          "type": ["boolean", "null"],
+          "description": "Solo si regimen_fiscal = resico_pm. null = por decidir con contador"
+        },
+        "ingresos_estimados_anuales_mxn": { "type": ["number", "null"], "minimum": 0 },
+        "fecha_constitucion": { "type": ["string", "null"], "format": "date" },
+        "rfc": { "type": ["string", "null"] }
+      }
+    },
+    "marca": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signo": { "type": "string" },
+        "tipo": { "enum": ["nominativa", "mixta", "innominada"], "default": "nominativa" },
+        "clases_niza": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 45 } },
+        "titular": { "enum": ["sociedad", "accionista"], "default": "sociedad" }
+      }
+    },
+    "dominios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nombre"],
+        "properties": {
+          "nombre": { "type": "string" },
+          "prioridad": { "enum": ["alta", "media", "baja"], "default": "media" },
+          "registrador": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "banco": {
+      "type": "object",
+      "properties": {
+        "institucion": { "type": ["string", "null"] },
+        "tipo_cuenta": { "type": ["string", "null"] }
+      }
+    },
+    "contador": {
+      "type": "object",
+      "description": "Contacto del contador o despacho que valida régimen y declaraciones",
+      "properties": {
+        "nombre": { "type": ["string", "null"] },
+        "correo": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "accionista": {
+      "type": "object",
+      "required": ["nombre", "curp", "rfc", "porcentaje"],
+      "additionalProperties": false,
+      "properties": {
+        "nombre": { "type": "string" },
+        "curp": { "type": "string", "pattern": "^[A-Z][AEIOUX][A-Z]{2}[0-9]{6}[HMX][A-Z]{5}[A-Z0-9][0-9]$" },
+        "rfc": { "type": "string", "pattern": "^[A-ZÑ&]{4}[0-9]{6}[A-Z0-9]{3}$" },
+        "correo": { "type": "string" },
+        "telefono": { "type": "string" },
+        "domicilio": { "$ref": "#/$defs/domicilio" },
+        "porcentaje": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "efirma": {
+          "type": "object",
+          "description": "Solo metadatos. NUNCA rutas a .key ni contraseñas.",
+          "additionalProperties": false,
+          "properties": {
+            "vigente_hasta": { "type": ["string", "null"], "format": "date" },
+            "numero_serie": { "type": ["string", "null"] }
+          }
+        },
+        "controla_otra_sociedad": {
+          "type": "boolean",
+          "description": "true bloquea la SAS (LGSM art. 260)"
+        }
+      }
+    },
+    "domicilio": {
+      "type": "object",
+      "properties": {
+        "calle": { "type": "string" },
+        "numero_exterior": { "type": "string" },
+        "numero_interior": { "type": ["string", "null"] },
+        "colonia": { "type": "string" },
+        "codigo_postal": { "type": "string", "pattern": "^[0-9]{5}$" },
+        "municipio": { "type": "string" },
+        "entidad": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,185 @@
+# Requisitos legales y fiscales vigentes para constituir y operar una SAS en México.
+#
+# Este archivo es la "verdad versionada" del proyecto: los agentes y el CLI leen de aquí,
+# nunca de valores fijos en el código. Cada dato lleva su fuente y su estado de verificación.
+#
+#   estado: verificado      -> confirmado contra fuente oficial (DOF, SAT, SE, IMPI)
+#   estado: secundaria      -> confirmado solo en fuentes secundarias (despachos, prensa)
+#   estado: por_confirmar   -> hay contradicción entre fuentes o falta la regla oficial
+#
+# Si cambias un valor, actualiza `verificado_el` y la fuente. Un PR sin fuente no se acepta.
+
+version: "2027.0"
+aplica_desde: "2027-01-01"
+ultima_revision: "2026-11-26"
+
+pendientes_globales:
+  - id: rmf-2027
+    descripcion: >
+      La Resolución Miscelánea Fiscal 2027 y sus anexos (fichas de trámite del Anexo 2)
+      no estaban publicados al 2026-11-26. Suele publicarse a finales de diciembre.
+      Al publicarse, revisar: opción/salida de RESICO PM, ficha de inscripción de la SAS
+      al RFC, e.firma de la SAS y aviso de la opción de IVA 7%.
+  - id: limite-sas-2027
+    descripcion: >
+      El límite de ingresos de la SAS para 2027 se actualiza por acuerdo de la SE en el DOF,
+      normalmente a finales de diciembre. Mientras no se publique, aplica el de 2026.
+
+sociedad:
+  tipo: SAS
+  fundamento: "LGSM, arts. 260 a 273"
+  limite_ingresos_anuales:
+    "2025": { monto_mxn: 7398448.74, estado: secundaria, fuente: "AMCP, 2026-03-20" }
+    "2026":
+      monto_mxn: 7678849.94
+      estado: secundaria
+      fuente: "AMCP (CPC Laura Schacht), 2026-03-20; cita acuerdo DOF 2025-12-26, factor 1.0379"
+      url: "https://amcpdf.org.mx/consideraciones-2026-para-las-sociedades-por-acciones-simplificadas-sas/"
+    "2027": { monto_mxn: null, estado: por_confirmar, nota: "Pendiente acuerdo SE en DOF (dic-2026)" }
+  al_rebasar_limite: >
+    La SAS debe transformarse en otro tipo de sociedad mercantil (LGSM art. 260).
+    El orquestador alerta al 80% del límite.
+  accionistas:
+    - regla: "Solo personas físicas; uno o más accionistas."
+      fundamento: "LGSM art. 260"
+      estado: verificado
+    - regla: >
+        Los accionistas no pueden ser simultáneamente accionistas de otra sociedad mercantil
+        si su participación les otorga control (LMV art. 2 fr. III).
+      fundamento: "LGSM art. 260; FAQ SAT inscripción SAS"
+      estado: verificado
+    - regla: "Todos los accionistas deben estar inscritos y activos en el RFC y tener e.firma vigente."
+      fuente: "SAT, consulta 27517"
+      url: "https://wwwmat.sat.gob.mx/consultas/27517/consulta-los-requisitos-para-realizar-tu-inscripiocon-de-sociedades-por-acciones-simplificadas."
+      estado: verificado
+  obligaciones_posteriores:
+    - id: informe-anual-se
+      descripcion: "Informe anual de la situación financiera en el sistema electrónico de la SE."
+      cuando: "Durante marzo de cada año"
+      fundamento: "LGSM art. 272"
+      estado: verificado
+    - id: declaracion-anual-pm
+      descripcion: "Declaración anual de personas morales ante el SAT."
+      cuando: "A más tardar el 31 de marzo"
+      estado: verificado
+    - id: pagos-mensuales
+      descripcion: "Pagos provisionales de ISR y pago/declaración de IVA."
+      cuando: "A más tardar el día 17 del mes siguiente"
+      estado: verificado
+
+tramites:
+  denominacion:
+    autoridad: SE
+    portal: "https://www.gob.mx/tuempresa"
+    en_linea: true
+    requisito: "Autorización de uso de denominación a nombre de alguno de los accionistas."
+    costo_mxn: { valor: 0, estado: por_confirmar }
+    estado: verificado
+  constitucion:
+    autoridad: SE
+    portal: "https://www.gob.mx/tuempresa"
+    en_linea: true
+    resultado: "Contrato social e inscripción en el Registro Público de Comercio"
+    requisitos:
+      - "e.firma vigente de TODOS los accionistas"
+      - "Autorización de denominación"
+      - "Datos de cada accionista (nombre, CURP, RFC, domicilio)"
+    costo_mxn: { valor: 0, estado: por_confirmar }
+    estado: verificado
+  rfc_sociedad:
+    autoridad: SAT
+    modalidad: por_confirmar
+    modalidades_posibles:
+      presencial:
+        descripcion: "Trámite presencial con cita (citas.sat.gob.mx) dentro del mes siguiente a la firma del contrato."
+        fundamento: "Anexo 2 RMF 2026, ficha 7/CFF"
+        documentos:
+          - "Contrato social de la SAS emitido por la SE + archivo .xlsx con RFC, CURP y nombre de los accionistas"
+          - "Identificación oficial vigente (original) del representante o accionista"
+          - "Instrumento de representación (contrato social que lo designe, o carta poder ratificada)"
+        fuente: "AMCP, 2026-03-20"
+      en_linea:
+        descripcion: "Inscripción integrada en gob.mx/tuempresa con acuse único de inscripción."
+        fuente: "SAT, consulta 27517 (página sin fecha)"
+    nota: >
+      Las fuentes se contradicen. El agente debe verificar la modalidad vigente al ejecutar el paso;
+      el pipeline soporta ambas.
+  efirma_sociedad:
+    autoridad: SAT
+    descripcion: "Primera e.firma de la SAS; se solicita una sola vez vía gob.mx/tuempresa. Renovaciones ante el SAT."
+    fuente: "SAT, ficha 236/CFF"
+    estado: por_confirmar
+    nota: "Si el portal no la emite, se tramita con cita presencial en el SAT."
+
+fiscal:
+  regimen_pm:
+    resico_pm:
+      fundamento: "LISR Título VII, Cap. XII, arts. 206 a 215"
+      "2026":
+        obligatorio: true
+        tope_ingresos_mxn: 35000000
+        estado: verificado
+      "2027":
+        obligatorio: false
+        tope_ingresos_mxn: 50000000
+        quien_puede: "Sociedades residentes constituidas únicamente por personas físicas"
+        como_optar: { estado: por_confirmar, nota: "Pendiente RMF 2027" }
+        fuente: "Decreto de reforma a la LISR, DOF 2026-11-13 (vigor 2027-01-01)"
+        estado: secundaria
+      deduccion_inversiones_2027:
+        descripcion: >
+          Se duplican los porcentajes del art. 209 LISR, salvo los que ya eran 100%.
+          Equipo de cómputo, servidores e impresoras: de 50% a 100% para bienes adquiridos desde 2027-01-01.
+        estado: secundaria
+    regimen_general:
+      fundamento: "LISR Título II"
+      nota: "Alternativa desde 2027 al dejar de ser obligatorio RESICO PM."
+  iva:
+    tasa_general: 0.16
+    opcion_resico_7:
+      fundamento: "LIF 2027, art. 25, fr. XVIII"
+      descripcion: >
+        Contribuyentes RESICO (PF y PM) pueden pagar IVA aplicando 7% a lo efectivamente cobrado
+        en el mes, como pago definitivo y sin acreditar el IVA de sus gastos. Al cliente se le
+        sigue trasladando 16%.
+      aviso: "Dentro de los 30 días siguientes al primer cobro del año"
+      conviene_si: "IVA acreditable del periodo < 9% de lo cobrado"
+      regla_minima: "Por meses completos; no se puede cambiar dentro del ejercicio."
+      estado: secundaria
+  deducciones_2027:
+    - id: anticipos-servicios
+      descripcion: >
+        Suscripciones anuales, licencias, hospedaje y rentas pagadas por adelantado se deducen
+        conforme se presta el servicio, no al pagarse (LISR art. 25).
+      estado: secundaria
+    - id: pagos-extranjero
+      descripcion: >
+        Pagos a residentes en el extranjero (p. ej. SaaS, nube): la deducción queda condicionada a
+        que se cubra la contraprestación y se entere la retención en el mismo ejercicio (LISR arts. 27-V, 153).
+      estado: secundaria
+  plataformas_digitales:
+    retencion_isr_pm: { tasa: 0.025, sin_rfc: 0.20, fundamento: "LIF 2027 art. 25 fr. VI", estado: secundaria }
+  cff_2027:
+    cambios: []
+    nota: "El paquete 2027 no reformó el CFF (inscripción RFC, buzón, CFDI, CSD siguen igual que 2026)."
+    estado: secundaria
+  pagos_digitales:
+    descripcion: >
+      Ley de Economía Digital para Pagos Digitales y Electrónicos (DOF 2026-11-04): faculta a la SHCP
+      a definir sectores donde el pago digital sea la única forma de pago. Sin sectores definidos aún.
+    estado: secundaria
+
+marcas:
+  autoridad: IMPI
+  buscador: "https://marcanet2.impi.gob.mx/"
+  nota: >
+    Marcanet 2.0 (lanzado 2026-11-17) integra antecedentes (Marcanet), semejanzas fonéticas y
+    figurativas (antes MARCia) y clasificador de Niza. El Marcanet anterior y MARCia dejan de
+    operar el 2026-12-31.
+  solicitud: "https://eservicios.impi.gob.mx/ (Marca en Línea)"
+  advertencia: "Una búsqueda sin coincidencias no garantiza el registro; el IMPI hace su propio examen."
+
+fuera_de_alcance_base:
+  - "COFEPRIS / avisos sanitarios y cualquier actividad regulada (salud, alimentos, financiero, armas, etc.)"
+  - "Sociedades con socios personas morales o extranjeros"
+  - "Régimen de grupos de sociedades (derogado en 2027)"

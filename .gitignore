@@ -1,0 +1,19 @@
+# Datos personales: nunca se versionan
+expedientes/
+*.expediente.json
+estado.json
+evidencia/
+# e.firma / CSD: nunca en el repo
+*.key
+*.cer
+*.pfx
+*.p12
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store

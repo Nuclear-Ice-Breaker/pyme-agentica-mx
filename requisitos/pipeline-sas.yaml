@@ -1,0 +1,109 @@
+# Pipeline base para constituir una SAS facturable.
+# Cada paso tiene un playbook en playbooks/<id>.md que describe cómo lo ejecuta el agente.
+#
+# intervencion: lo que SOLO puede hacer la persona (nunca un agente):
+#   firma     -> cargar .cer/.key y teclear la contraseña de la e.firma en el portal
+#   captcha   -> resolver el captcha del portal
+#   pago      -> autorizar un cargo
+#   presencial-> acudir en persona (cita SAT, sucursal bancaria)
+#   decision  -> elegir entre opciones (con apoyo del contador)
+#   ninguna   -> el agente lo hace solo
+
+pasos:
+  - id: prerrequisitos
+    nombre: Verificar prerrequisitos de los accionistas
+    portal: null
+    depende_de: []
+    intervencion: [ninguna]
+    automatizable: total
+    salida: "Reporte de faltantes (e.firma vigente, RFC activo, control de otras sociedades)"
+
+  - id: busqueda-marca
+    nombre: Búsqueda de antecedentes de marca (Marcanet 2.0)
+    portal: https://marcanet2.impi.gob.mx/
+    depende_de: []
+    intervencion: [ninguna]
+    automatizable: total
+    salida: "Reporte de coincidencias exactas y fonéticas por denominación candidata y clase"
+
+  - id: denominacion
+    nombre: Autorización de uso de denominación
+    portal: https://www.gob.mx/tuempresa
+    depende_de: [prerrequisitos, busqueda-marca]
+    intervencion: [captcha, firma]
+    automatizable: parcial
+    salida: "Folio y PDF de la autorización de denominación"
+
+  - id: constitucion
+    nombre: Constitución de la SAS e inscripción en el RPC
+    portal: https://www.gob.mx/tuempresa
+    depende_de: [denominacion]
+    intervencion: [captcha, firma]
+    automatizable: parcial
+    salida: "Contrato social, boleta de inscripción en el RPC"
+
+  - id: rfc-sociedad
+    nombre: Inscripción de la sociedad en el RFC
+    portal: https://www.sat.gob.mx
+    depende_de: [constitucion]
+    intervencion: [firma, presencial]
+    automatizable: parcial
+    plazo: "Dentro del mes siguiente a la firma del contrato social"
+    salida: "Acuse de inscripción y Constancia de Situación Fiscal"
+
+  - id: efirma-sociedad
+    nombre: e.firma de la sociedad
+    portal: https://www.sat.gob.mx
+    depende_de: [rfc-sociedad]
+    intervencion: [firma, presencial]
+    automatizable: parcial
+    salida: "Certificado .cer de la sociedad (la .key la custodia la persona)"
+
+  - id: regimen-fiscal
+    nombre: Elección de régimen (RESICO PM o general) y opción de IVA 7%
+    portal: https://www.sat.gob.mx
+    depende_de: [rfc-sociedad]
+    intervencion: [decision, firma]
+    automatizable: parcial
+    salida: "Acuse de actualización de obligaciones / aviso de opción"
+
+  - id: facturacion
+    nombre: Habilitar facturación (CSD y emisión de CFDI)
+    portal: https://www.sat.gob.mx
+    depende_de: [efirma-sociedad, regimen-fiscal]
+    intervencion: [firma]
+    automatizable: parcial
+    salida: "Certificado de Sello Digital y primer CFDI de prueba"
+
+  - id: dominios
+    nombre: Registro de dominios
+    portal: null
+    depende_de: []
+    intervencion: [pago]
+    automatizable: parcial
+    nota: "Puede hacerse desde el día 1 a nombre del accionista y transferirse a la sociedad después."
+    salida: "Dominios registrados y factura"
+
+  - id: banco
+    nombre: Cuenta bancaria empresarial
+    portal: null
+    depende_de: [rfc-sociedad, efirma-sociedad]
+    intervencion: [presencial, firma]
+    automatizable: preparacion
+    salida: "Paquete de documentos listo para el banco"
+
+  - id: solicitud-marca
+    nombre: Solicitud de registro de marca (Marca en Línea)
+    portal: https://eservicios.impi.gob.mx/
+    depende_de: [busqueda-marca, rfc-sociedad]
+    intervencion: [firma, pago]
+    automatizable: parcial
+    salida: "Acuse con número de expediente y comprobante de pago de derechos"
+
+  - id: recordatorios
+    nombre: Calendario de obligaciones
+    portal: null
+    depende_de: [constitucion]
+    intervencion: [ninguna]
+    automatizable: total
+    salida: "Archivo .ics con informe anual SE, declaraciones, renovaciones y vigencias"

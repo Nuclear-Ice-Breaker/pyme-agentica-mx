@@ -1,0 +1,29 @@
+[project]
+name = "pyme-agentica-mx"
+version = "0.1.0"
+description = "Expediente único, pipeline y agentes para constituir una SAS facturable en México con el menor costo."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.27",
+  "pyyaml>=6.0",
+  "jsonschema>=4.21",
+]
+
+[project.scripts]
+pyme = "pyme_agentica.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyme_agentica"]
+
+[tool.pytest.ini_options]
+markers = ["live: pruebas que llaman a portales reales (se omiten por defecto)"]
+addopts = "-m 'not live'"

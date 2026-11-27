@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "requisitos": "2027",
+  "accionistas": [
+    {
+      "nombre": "PERSONA DE EJEMPLO FICTICIA",
+      "curp": "XEXX010101HDFXXX04",
+      "rfc": "XEXX010101AB1",
+      "correo": "socia@example.com",
+      "telefono": "5500000000",
+      "domicilio": {
+        "calle": "Calle Ficticia",
+        "numero_exterior": "1",
+        "numero_interior": null,
+        "colonia": "Centro",
+        "codigo_postal": "06000",
+        "municipio": "Cuauhtémoc",
+        "entidad": "Ciudad de México"
+      },
+      "porcentaje": 100,
+      "efirma": { "vigente_hasta": "2029-01-01", "numero_serie": null },
+      "controla_otra_sociedad": false
+    }
+  ],
+  "representante_legal": "XEXX010101HDFXXX04",
+  "empresa": {
+    "denominaciones": ["EJEMPLO LABS", "EJEMPLO DIGITAL", "EJEMPLO STUDIO"],
+    "denominacion_autorizada": null,
+    "objeto_social": [
+      "Desarrollo, licenciamiento y comercialización de software y plataformas digitales.",
+      "Prestación de servicios de consultoría en tecnologías de la información."
+    ],
+    "actividades_sat": [
+      { "descripcion": "Edición de software y edición de software integrada con la reproducción", "clave_sat": null, "scian_referencia": "511210", "porcentaje": 70 },
+      { "descripcion": "Servicios de consultoría en computación", "clave_sat": null, "scian_referencia": "541510", "porcentaje": 30 }
+    ],
+    "domicilio_fiscal": null,
+    "regimen_fiscal": "por_definir",
+    "iva_opcion_7": null,
+    "ingresos_estimados_anuales_mxn": 1500000,
+    "fecha_constitucion": null,
+    "rfc": null
+  },
+  "marca": { "signo": "EJEMPLO", "tipo": "nominativa", "clases_niza": [42, 35], "titular": "sociedad" },
+  "dominios": [
+    { "nombre": "ejemplolabs.com", "prioridad": "alta", "registrador": null },
+    { "nombre": "ejemplolabs.mx", "prioridad": "media", "registrador": null }
+  ],
+  "banco": { "institucion": null, "tipo_cuenta": null },
+  "contador": { "nombre": null, "correo": null }
+}

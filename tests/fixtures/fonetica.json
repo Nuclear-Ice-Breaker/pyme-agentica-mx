@@ -1,0 +1,4 @@
+{"Result":{"Code":200,"TraceId":null,"Error":null,"Status":true},"Data":{"TotalRecords":2,"Results":[
+{"No":"1","DatosGenerales":{"TipoSolicitud":"REGISTRO DE MARCA","IdTipoSolicitud":1,"AnoSolicitud":1985,"Expediente":2000001,"TxtClases":"35","Denominacion":"EXEMPLO"},"SignoDistintivo":{"Denominacion":"EXEMPLO"},"Coincidencia":{"Score":93.1}},
+{"No":"2","DatosGenerales":{"TipoSolicitud":"REGISTRO DE MARCA","IdTipoSolicitud":1,"AnoSolicitud":1985,"Expediente":2000002,"TxtClases":"42","Denominacion":"JEMPO"},"Coincidencia":{"Score":80.0}}
+]}}

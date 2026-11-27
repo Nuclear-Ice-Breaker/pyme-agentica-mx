@@ -14,7 +14,10 @@ pyme marcas buscar "<denominación>" --clases <marca.clases_niza> --fonetica --j
 
 - Antecedentes (búsqueda simple de Marcanet 2.0): marcas que contienen el término.
 - Semejanza fonética (antes MARCia): marcas que suenan parecido, con su score.
-- Semáforo orientativo: rojo (idéntica no vencida), amarillo (parecidas), verde.
+- Estatus de cada coincidencia (vigente, vencida, en trámite, probable negada/abandonada), consultado en el expediente.
+  Las vencidas e inactivas no pesan en el semáforo.
+- Semáforo orientativo: rojo (idéntica vigente o en trámite), amarillo (parecidas vigentes), verde.
+- Revisa `evaluacion.riesgos`: si el titular está en el mismo giro (mismas clases y productos), el riesgo es mayor.
 
 Ordena las candidatas por semáforo y se las presenta a la persona.
 

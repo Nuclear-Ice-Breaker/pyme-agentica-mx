@@ -88,7 +88,7 @@ def _marcas(a: argparse.Namespace) -> int:
             if not clases:
                 print("La búsqueda fonética requiere --clases.", file=sys.stderr)
                 return 2
-            _, fon = m.buscar_fonetica(a.texto, clases, umbral=a.umbral)
+            _, fon = m.buscar_fonetica(a.texto, clases, umbral=a.umbral, detallar=a.detallar)
     ev = evaluar(a.texto, exactas, fon)
     if a.json:
         print(json.dumps({"evaluacion": ev, "antecedentes_total": total,
@@ -98,14 +98,27 @@ def _marcas(a: argparse.Namespace) -> int:
     print(f"\n{a.texto!r} en clases {clases or 'todas'} → semáforo {ev['semaforo'].upper()}: {ev['mensaje']}")
     print(f"\nAntecedentes que contienen el término ({total}):")
     for x in exactas[: a.max]:
-        est = {True: "vigente", False: "vencida", None: "en trámite/sin dato"}[x.vigente]
-        print(f"  - {x.denominacion}  | clase {x.clases} | {x.tipo_solicitud} | exp {x.expediente} | {est}")
+        print(f"  - {x.denominacion}  | clase {x.clases} | {x.tipo_solicitud} | exp {x.expediente} | {_est(x)}")
     if fon:
         print(f"\nSimilitud fonética (top {a.max}):")
         for x in fon[: a.max]:
-            print(f"  - {x.score:5.1f}  {x.denominacion}  | clase {x.clases} | exp {x.expediente}")
+            tit = f" | {x.titulares[0][:40]}" if x.titulares else ""
+            print(f"  - {x.score:5.1f}  {x.denominacion}  | clase {x.clases} | exp {x.expediente} | {_est(x)}{tit}")
     print("\nOrientativo: no sustituye el examen del IMPI.")
     return 0
+
+
+ESTATUS = {"vigente": "VIGENTE", "vencida": "vencida", "en_tramite": "EN TRÁMITE",
+           "inactiva_probable": "sin registro (probable negada/abandonada)", "sin_dato": "sin dato"}
+
+
+def _est(x) -> str:
+    e = ESTATUS[x.estatus]
+    if x.estatus in ("vigente", "vencida") and x.vigencia:
+        e += f" ({x.vigencia[:10]})"
+    if x.score is not None and not x.detalle_consultado:
+        e += " [sin detalle]"
+    return e
 
 
 def _recordatorios(a: argparse.Namespace) -> int:
@@ -151,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     s = m.add_parser("buscar"); s.add_argument("texto"); s.add_argument("--clases", default="")
     s.add_argument("--fonetica", action="store_true"); s.add_argument("--umbral", type=int, default=75)
     s.add_argument("--max", type=int, default=15); s.add_argument("--pausa", type=float, default=1.0)
+    s.add_argument("--detallar", type=int, default=15, help="cuántas coincidencias fonéticas completar con su estatus (0 = ninguna)")
     s.add_argument("--json", action="store_true"); s.set_defaults(f=_marcas)
 
     s = sub.add_parser("recordatorios"); s.add_argument("expediente"); s.add_argument("-o", default="obligaciones.ics"); s.set_defaults(f=_recordatorios)

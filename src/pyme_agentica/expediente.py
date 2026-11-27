@@ -64,41 +64,53 @@ def validar(exp: dict[str, Any], hoy: date | None = None) -> Resultado:
 
     for e in Draft202012Validator(_esquema()).iter_errors(exp):
         campo = "/".join(str(p) for p in e.absolute_path) or "(raíz)"
-        r.hallazgos.append(Hallazgo("error", campo, e.message))
+        if e.validator == "required":
+            # Campo obligatorio ausente: se pregunta, no es un error de formato.
+            for nombre in e.validator_value:
+                if isinstance(e.instance, dict) and nombre not in e.instance:
+                    ruta = f"{campo}/{nombre}" if campo != "(raíz)" else nombre
+                    r.hallazgos.append(Hallazgo("faltante", ruta, _pregunta(ruta)))
+        elif _vacio(e.instance):
+            r.hallazgos.append(Hallazgo("faltante", campo, _pregunta(campo)))
+        else:
+            r.hallazgos.append(Hallazgo("error", campo, e.message))
     if r.errores:
         return r
+    if any(h.campo in ("accionistas", "empresa") for h in r.faltantes):
+        return r  # sin estructura mínima no se pueden revisar reglas de negocio
 
     req = datos.requisitos(exp.get("requisitos", "2027"))
     accionistas = exp["accionistas"]
 
-    total = sum(a["porcentaje"] for a in accionistas)
+    total = sum(a.get("porcentaje") or 0 for a in accionistas)
     if abs(total - 100) > 0.01:
         r.hallazgos.append(Hallazgo("error", "accionistas", f"Los porcentajes suman {total}, deben sumar 100."))
 
     for i, a in enumerate(accionistas):
         base = f"accionistas/{i}"
+        quien = a.get("nombre") or f"el accionista {i + 1}"
         if a.get("controla_otra_sociedad"):
-            r.hallazgos.append(Hallazgo("error", base, f"{a['nombre']} controla otra sociedad mercantil: no puede ser accionista de una SAS (LGSM art. 260)."))
+            r.hallazgos.append(Hallazgo("error", base, f"{quien} controla otra sociedad mercantil: no puede ser accionista de una SAS (LGSM art. 260)."))
         elif "controla_otra_sociedad" not in a:
-            r.hallazgos.append(Hallazgo("faltante", f"{base}/controla_otra_sociedad", f"¿{a['nombre']} es accionista con control de otra sociedad mercantil?"))
+            r.hallazgos.append(Hallazgo("faltante", f"{base}/controla_otra_sociedad", f"¿{quien} es accionista con control de otra sociedad mercantil?"))
         vig = (a.get("efirma") or {}).get("vigente_hasta")
         if not vig:
-            r.hallazgos.append(Hallazgo("faltante", f"{base}/efirma/vigente_hasta", f"Fecha de vencimiento de la e.firma de {a['nombre']}."))
+            r.hallazgos.append(Hallazgo("faltante", f"{base}/efirma/vigente_hasta", f"Fecha de vencimiento de la e.firma de {quien}."))
         else:
             dias = (date.fromisoformat(vig) - hoy).days
             if dias < 0:
-                r.hallazgos.append(Hallazgo("error", f"{base}/efirma", f"La e.firma de {a['nombre']} venció el {vig}. Renuévala antes de empezar."))
+                r.hallazgos.append(Hallazgo("error", f"{base}/efirma", f"La e.firma de {quien} venció el {vig}. Renuévala antes de empezar."))
             elif dias < 60:
-                r.hallazgos.append(Hallazgo("aviso", f"{base}/efirma", f"La e.firma de {a['nombre']} vence en {dias} días; puede caducar a mitad del proceso."))
+                r.hallazgos.append(Hallazgo("aviso", f"{base}/efirma", f"La e.firma de {quien} vence en {dias} días; puede caducar a mitad del proceso."))
         for c in ("correo", "telefono", "domicilio"):
             if not a.get(c):
-                r.hallazgos.append(Hallazgo("faltante", f"{base}/{c}", f"{c} de {a['nombre']}."))
+                r.hallazgos.append(Hallazgo("faltante", f"{base}/{c}", f"{_ETIQUETAS.get(c, c)} de {quien}."))
 
-    curps = {a["curp"] for a in accionistas}
+    curps = {a.get("curp") for a in accionistas if a.get("curp")}
     rep = exp.get("representante_legal")
     if not rep:
         r.hallazgos.append(Hallazgo("faltante", "representante_legal", "¿Qué accionista será el representante legal?"))
-    elif rep not in curps:
+    elif curps and rep not in curps:
         r.hallazgos.append(Hallazgo("error", "representante_legal", "El representante legal debe ser uno de los accionistas (CURP)."))
 
     emp = exp["empresa"]
@@ -129,6 +141,26 @@ def validar(exp: dict[str, Any], hoy: date | None = None) -> Resultado:
         r.hallazgos.append(Hallazgo("aviso", "marca/clases_niza", "Sin clases de Niza: la búsqueda de marca se hará en todas las clases."))
 
     return r
+
+
+_ETIQUETAS = {
+    "nombre": "Nombre completo", "curp": "CURP", "rfc": "RFC", "porcentaje": "Porcentaje de acciones",
+    "correo": "Correo", "telefono": "Teléfono", "domicilio": "Domicilio",
+    "denominaciones": "Denominaciones candidatas (en orden de preferencia)",
+    "accionistas": "Datos de los accionistas", "empresa": "Datos de la empresa",
+}
+
+
+def _vacio(v: Any) -> bool:
+    return v is None or (isinstance(v, (str, list, dict)) and len(v) == 0)
+
+
+def _pregunta(ruta: str) -> str:
+    partes = ruta.split("/")
+    etiqueta = _ETIQUETAS.get(partes[-1], partes[-1])
+    if partes[0] == "accionistas" and len(partes) >= 3:
+        return f"{etiqueta} del accionista {int(partes[1]) + 1}."
+    return f"{etiqueta}."
 
 
 def _limite_sas(req: dict[str, Any]) -> float | None:

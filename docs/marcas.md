@@ -33,6 +33,22 @@ Respuesta: `{Result:{Status, Error}, Data:{TotalRecords, TotalPages, Results:[{D
 TxtClases, TipoSolicitud, TipoMarca, Expediente, AnoSolicitud, Registro, FechaRecepcion, FechaRegistro,
 FechaVigencia}, Interesado:[{NombreInteresado, RelacionDescripcion}], Coincidencia:{Score}}]}}`.
 
+## Estatus de cada coincidencia
+La respuesta fonética **no trae vigencia ni registro**. Por eso el cliente consulta `POST /api/Expediente`
+para las 15 coincidencias con mayor score (`--detallar N`; `0` lo desactiva) y clasifica cada una:
+
+| Estatus | Regla | ¿Cuenta para el semáforo? |
+|---|---|---|
+| `vigente` | Tiene fecha de vigencia futura | Sí |
+| `vencida` | Fecha de vigencia pasada | No |
+| `en_tramite` | Sin registro, presentada hace menos de 3 años | Sí |
+| `inactiva_probable` | Sin registro, presentada hace más de 3 años (casi siempre negada o abandonada) | No |
+| `sin_dato` | No se pudo determinar | Sí (por precaución) |
+
+Semáforo: **rojo** si hay una idéntica que cuenta; **amarillo** si hay una fonética ≥ 90 o una que contiene
+el término; **amarillo** también si hay una fonética entre 85 y 90 que cuenta; **verde** en otro caso. La salida JSON
+incluye la lista `riesgos` con titular, clases y vigencia de cada marca que pesó en la decisión.
+
 ## Si deja de funcionar
 1. Abre https://marcanet2.impi.gob.mx/ en un navegador con DevTools → Red.
 2. Haz la búsqueda equivalente desde la interfaz.
